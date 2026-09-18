@@ -2,6 +2,7 @@
 """Local web server that shows liturgical info and the Gospel reading for a chosen day."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -18,6 +19,7 @@ from churchyear import (
 	sunday_on_or_after,
 )
 from get_texts import (
+	TRANSLATIONS,
 	PassageRequest,
 	extract_range_paragraphs,
 	fetch_page,
@@ -27,7 +29,6 @@ from get_texts import (
 )
 
 STATIC_DIR = Path(__file__).parent / "static"
-DEFAULT_TRANSLATION = "NRSVUE"
 EXCLUDED_RANKS = {"Feria", "Weekday", "Holy Week"}
 CONTENT_TYPES = {".html": "text/html", ".js": "application/javascript", ".css": "text/css"}
 
@@ -48,7 +49,7 @@ def upcoming_days(start, months=3):
 	return days
 
 
-def gospel_markdown(reference_str, translation=DEFAULT_TRANSLATION):
+def gospel_markdown(reference_str, translation):
 	reference = parse_reference(reference_str)
 	paragraphs = []
 	for verse_range_request in reference.ranges:
@@ -60,6 +61,17 @@ def gospel_markdown(reference_str, translation=DEFAULT_TRANSLATION):
 	return format_result(reference, translation, paragraphs)
 
 
+def gospel_translation(reference_str, translation):
+	result = {"translation": translation}
+	try:
+		text = gospel_markdown(reference_str, translation)
+		result["markdown"] = text
+		result["html"] = markdown_lib.markdown(text)
+	except (ValueError, requests.RequestException) as error:
+		result["error"] = str(error)
+	return result
+
+
 def day_payload(day):
 	lookup_day = date_for_lookup(day)
 	info = liturgical_day(lookup_day)
@@ -67,12 +79,11 @@ def day_payload(day):
 	gospel_reference = lookup_reading(cycle, occasion)
 	info["gospel"] = {"occasion": occasion, "reference": gospel_reference}
 	if gospel_reference:
-		try:
-			text = gospel_markdown(gospel_reference)
-			info["gospel"]["markdown"] = text
-			info["gospel"]["html"] = markdown_lib.markdown(text)
-		except (ValueError, requests.RequestException) as error:
-			info["gospel"]["error"] = str(error)
+		with ThreadPoolExecutor(max_workers=len(TRANSLATIONS)) as executor:
+			translations = list(executor.map(
+				lambda translation: gospel_translation(gospel_reference, translation), TRANSLATIONS,
+			))
+		info["gospel"]["translations"] = translations
 	return info
 
 
@@ -82,6 +93,7 @@ class Handler(BaseHTTPRequestHandler):
 		self.send_response(status)
 		self.send_header("Content-Type", "application/json")
 		self.send_header("Content-Length", str(len(body)))
+		self.send_header("Access-Control-Allow-Origin", "*")  # allow embedding from an external site (e.g. WordPress)
 		self.end_headers()
 		self.wfile.write(body)
 

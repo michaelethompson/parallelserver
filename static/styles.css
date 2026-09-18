@@ -40,6 +40,16 @@ dt {
 	font-size: 1.1rem;
 }
 
+.translation {
+	margin-bottom: 1.5rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px dashed #ccc;
+}
+
+.translation:last-child {
+	border-bottom: none;
+}
+
 section {
 	margin-bottom: 2rem;
 	padding-bottom: 1rem;

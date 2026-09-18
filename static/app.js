@@ -31,7 +31,13 @@ function renderInfo(info) {
 	const gospel = info.gospel || {};
 	if (gospel.reference) {
 		gospelReference.textContent = gospel.reference;
-		gospelText.innerHTML = gospel.html || (gospel.error ? `<p>${gospel.error}</p>` : "");
+		gospelText.innerHTML = "";
+		for (const translation of gospel.translations || []) {
+			const section = document.createElement("div");
+			section.className = "translation";
+			section.innerHTML = translation.html || `<p>${translation.error}</p>`;
+			gospelText.appendChild(section);
+		}
 	} else {
 		gospelReference.textContent = "No Gospel reading found for this day.";
 		gospelText.innerHTML = "";
