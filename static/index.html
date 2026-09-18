@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Church Year</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+	<main>
+		<header>
+			<h1>Church Year</h1>
+			<label for="day-select">Choose a Sunday or liturgical day:</label>
+			<select id="day-select"></select>
+		</header>
+
+		<section id="liturgical-info">
+			<h2 id="display-title">Loading…</h2>
+			<dl>
+				<dt>Date</dt><dd id="info-date"></dd>
+				<dt>Liturgical Year</dt><dd id="info-year"></dd>
+				<dt>Season</dt><dd id="info-season"></dd>
+				<dt>Rank</dt><dd id="info-rank"></dd>
+				<dt>Colors</dt><dd id="info-colors"></dd>
+			</dl>
+		</section>
+
+		<section id="gospel-info">
+			<h2>Gospel Reading</h2>
+			<p id="gospel-reference"></p>
+			<div id="gospel-text"></div>
+		</section>
+	</main>
+	<script src="/app.js"></script>
+</body>
+</html>
