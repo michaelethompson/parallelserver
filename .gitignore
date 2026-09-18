@@ -1,2 +1,4 @@
 .*
 *.xlsx
+__pycache__/churchyear.cpython-311.pyc
+__pycache__/get_texts.cpython-311.pyc
