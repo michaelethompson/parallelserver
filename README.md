@@ -63,10 +63,17 @@ Rebuild the lectionary database after editing `lectionary_data.py`:
 .venv/bin/python server.py
 ```
 
-Then open http://127.0.0.1:8000 in a browser. The page shows the liturgical
+Then open `http://<this-computer-ip>:8000` in a browser on another computer
+on the same local network. On the host computer, `http://127.0.0.1:8000` also
+works. The page shows the liturgical
 information and all four translations of the Gospel reading for the coming
 Sunday, with a dropdown of upcoming Sundays and feast/holy days (next ~3
 months) that updates the page when a different date is selected.
+
+The server listens on all network interfaces by default. Set
+`CHURCHYEAR_HOST=127.0.0.1` to restrict it to the host computer, or set
+`CHURCHYEAR_PORT` to use a different port. If the other computer cannot
+connect, allow TCP port 8000 through the host computer's firewall.
 
 API endpoints (both return JSON and are CORS-enabled for cross-origin use):
 
