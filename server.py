@@ -2,6 +2,7 @@
 """Local web server that shows liturgical info and the Gospel reading for a chosen day."""
 
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -189,9 +190,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-	port = 8000
-	server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-	print(f"Serving on http://127.0.0.1:{port}")
+	host = os.environ.get("CHURCHYEAR_HOST", "0.0.0.0")
+	port = int(os.environ.get("CHURCHYEAR_PORT", "8000"))
+	server = ThreadingHTTPServer((host, port), Handler)
+	display_host = "127.0.0.1" if host == "0.0.0.0" else host
+	print(f"Serving on http://{display_host}:{port}")
 	server.serve_forever()
 
 
