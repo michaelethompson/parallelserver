@@ -5,8 +5,19 @@ const infoYear = document.getElementById("info-year");
 const infoSeason = document.getElementById("info-season");
 const infoRank = document.getElementById("info-rank");
 const infoColors = document.getElementById("info-colors");
-const gospelReference = document.getElementById("gospel-reference");
-const gospelText = document.getElementById("gospel-text");
+const trackFieldset = document.getElementById("track-fieldset");
+const readingReference = document.getElementById("reading-reference");
+const readingText = document.getElementById("reading-text");
+
+let currentReadings = {};
+
+function selectedReadingType() {
+	return document.querySelector('input[name="reading-type"]:checked').value;
+}
+
+function selectedTrack() {
+	return document.querySelector('input[name="track"]:checked').value;
+}
 
 async function loadDay(dateStr) {
 	const url = dateStr ? `/api/day?date=${dateStr}` : "/api/day";
@@ -28,19 +39,45 @@ function renderInfo(info) {
 	infoRank.textContent = info.rank;
 	infoColors.textContent = info.colors.join(", ");
 
-	const gospel = info.gospel || {};
-	if (gospel.reference) {
-		gospelReference.textContent = gospel.reference;
-		gospelText.innerHTML = "";
-		for (const translation of gospel.translations || []) {
-			const section = document.createElement("div");
-			section.className = "translation";
-			section.innerHTML = translation.html || `<p>${translation.error}</p>`;
-			gospelText.appendChild(section);
-		}
+	currentReadings = info.readings || {};
+	loadReadingText();
+}
+
+function updateTrackVisibility() {
+	const otReading = currentReadings.ot;
+	const showTracks = selectedReadingType() === "ot" && otReading && otReading.tracks;
+	trackFieldset.hidden = !showTracks;
+}
+
+async function loadReadingText() {
+	updateTrackVisibility();
+	const readingType = selectedReadingType();
+	const reading = currentReadings[readingType];
+	if (!reading) {
+		readingReference.textContent = "No reading of this type for this day.";
+		readingText.innerHTML = "";
+		return;
+	}
+	if (readingType === "ot" && reading.tracks) {
+		const track = selectedTrack();
+		readingReference.textContent = track === "2" ? reading.track2 : reading.track1;
 	} else {
-		gospelReference.textContent = "No Gospel reading found for this day.";
-		gospelText.innerHTML = "";
+		readingReference.textContent = reading.reference;
+	}
+
+	const params = new URLSearchParams({ date: daySelect.value, reading: readingType });
+	if (readingType === "ot" && reading.tracks) {
+		params.set("track", selectedTrack());
+	}
+	readingText.innerHTML = "<p>Loading…</p>";
+	const response = await fetch(`/api/text?${params}`);
+	const data = await response.json();
+	readingText.innerHTML = "";
+	for (const translation of data.translations || []) {
+		const section = document.createElement("div");
+		section.className = "translation";
+		section.innerHTML = translation.html || `<p>${translation.error}</p>`;
+		readingText.appendChild(section);
 	}
 }
 
@@ -58,6 +95,9 @@ async function loadUpcomingDays() {
 }
 
 daySelect.addEventListener("change", () => loadDay(daySelect.value));
+for (const input of document.querySelectorAll('input[name="reading-type"], input[name="track"]')) {
+	input.addEventListener("change", loadReadingText);
+}
 
 (async function init() {
 	const [_, currentInfo] = await Promise.all([loadUpcomingDays(), loadDay()]);
@@ -65,3 +105,4 @@ daySelect.addEventListener("change", () => loadDay(daySelect.value));
 		daySelect.value = currentInfo.date;
 	}
 })();
+

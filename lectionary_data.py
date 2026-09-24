@@ -1,12 +1,24 @@
-"""Revised Common Lectionary Gospel readings, keyed by occasion and year cycle.
+"""Revised Common Lectionary readings, keyed by occasion and year cycle.
 
 Occasion keys are lowercase, hyphenated identifiers used by churchyear.py to
-look up the Gospel reading for a given liturgical day. "COMMON" readings are
-identical in all three years and are duplicated into A/B/C when the database
-is built.
+look up readings for a given liturgical day. "COMMON" readings are identical
+in all three years and are duplicated into A/B/C when the database is built.
+
+Four reading types are populated:
+- gospel: the Gospel reading (all occasions).
+- epistle: the "second reading" -- usually a New Testament epistle, but
+  during the Easter season this slot is filled by a reading from Acts.
+- ot: the Old Testament reading, for occasions that only have a single
+  first reading (i.e. everywhere except the Season after Pentecost). Not
+  present during the Easter season, where Acts fills the first-reading slot
+  instead of an Old Testament passage.
+- ot-track1 / ot-track2: during the Season after Pentecost (Propers), the
+  RCL offers two alternate Old Testament tracks: Track 1 reads semi-
+  continuously through Old Testament narratives, while Track 2 pairs a
+  passage thematically with the Gospel reading.
 """
 
-COMMON = {
+GOSPEL_COMMON = {
     "epiphany": "Matthew 2:1-12",
     "holy-name": "Luke 2:15-21",
     "presentation": "Luke 2:22-40",
@@ -23,7 +35,7 @@ COMMON = {
     "pentecost": "John 20:19-23",
 }
 
-YEAR_A = {
+GOSPEL_YEAR_A = {
     "advent-1": "Matthew 24:36-44",
     "advent-2": "Matthew 3:1-12",
     "advent-3": "Matthew 11:2-11",
@@ -80,7 +92,7 @@ YEAR_A = {
     "all-saints": "Matthew 5:1-12",
 }
 
-YEAR_B = {
+GOSPEL_YEAR_B = {
     "advent-1": "Mark 13:24-37",
     "advent-2": "Mark 1:1-8",
     "advent-3": "John 1:6-8, 19-28",
@@ -137,7 +149,7 @@ YEAR_B = {
     "all-saints": "John 11:32-44",
 }
 
-YEAR_C = {
+GOSPEL_YEAR_C = {
     "advent-1": "Luke 21:25-36",
     "advent-2": "Luke 3:1-6",
     "advent-3": "Luke 3:7-18",
@@ -194,11 +206,489 @@ YEAR_C = {
     "all-saints": "Luke 6:20-31",
 }
 
-YEARS = {"A": YEAR_A, "B": YEAR_B, "C": YEAR_C}
+# Old Testament readings for occasions with a single first reading (i.e.
+# everywhere except the Season after Pentecost, which uses OT_TRACK1/OT_TRACK2
+# instead). Occasions during the Easter season have no entry here, since
+# Acts fills the first-reading slot instead of an Old Testament passage.
+OT_COMMON = {
+    "epiphany": "Isaiah 60:1-6",
+    "holy-name": "Numbers 6:22-27",
+    "presentation": "Malachi 3:1-4",
+    "annunciation": "Isaiah 7:10-14",
+    "transfiguration": "Exodus 34:29-35",
+    "christmas-eve": "Isaiah 9:2-7",
+    "christmas-day": "Isaiah 9:2-7",
+    "christmas-2": "Jeremiah 31:7-14",
+    "ash-wednesday": "Joel 2:1-2, 12-17",
+    "maundy-thursday": "Exodus 12:1-4, (5-10), 11-14",
+    "good-friday": "Isaiah 52:13-53:12",
+}
+
+OT_YEAR_A = {
+    "advent-1": "Isaiah 2:1-5",
+    "advent-2": "Isaiah 11:1-10",
+    "advent-3": "Isaiah 35:1-10",
+    "advent-4": "Isaiah 7:10-16",
+    "christmas-1": "Isaiah 63:7-9",
+    "baptism-of-the-lord": "Isaiah 42:1-9",
+    "epiphany-2": "Isaiah 49:1-7",
+    "epiphany-3": "Isaiah 9:1-4",
+    "epiphany-4": "Micah 6:1-8",
+    "epiphany-5": "Isaiah 58:1-9a, (9b-12)",
+    "epiphany-6": "Deuteronomy 30:15-20",
+    "epiphany-7": "Leviticus 19:1-2, 9-18",
+    "epiphany-8": "Isaiah 49:8-16a",
+    "last-epiphany": "Exodus 24:12-18",
+    "lent-1": "Genesis 2:15-17; 3:1-7",
+    "lent-2": "Genesis 12:1-4a",
+    "lent-3": "Exodus 17:1-7",
+    "lent-4": "1 Samuel 16:1-13",
+    "lent-5": "Ezekiel 37:1-14",
+    "palm-sunday": "Isaiah 50:4-9a",
+    "trinity-sunday": "Genesis 1:1-2:4a",
+    "all-saints": "Revelation 7:9-17",
+}
+
+OT_YEAR_B = {
+    "advent-1": "Isaiah 64:1-9",
+    "advent-2": "Isaiah 40:1-11",
+    "advent-3": "Isaiah 61:1-4, 8-11",
+    "advent-4": "2 Samuel 7:1-11, 16",
+    "christmas-1": "Isaiah 61:10-62:3",
+    "baptism-of-the-lord": "Genesis 1:1-5",
+    "epiphany-2": "1 Samuel 3:1-10, (11-20)",
+    "epiphany-3": "Jonah 3:1-5, 10",
+    "epiphany-4": "Deuteronomy 18:15-20",
+    "epiphany-5": "Isaiah 40:21-31",
+    "epiphany-6": "2 Kings 5:1-14",
+    "epiphany-7": "Isaiah 43:18-25",
+    "epiphany-8": "Hosea 2:14-20",
+    "last-epiphany": "2 Kings 2:1-12",
+    "lent-1": "Genesis 9:8-17",
+    "lent-2": "Genesis 17:1-7, 15-16",
+    "lent-3": "Exodus 20:1-17",
+    "lent-4": "Numbers 21:4-9",
+    "lent-5": "Jeremiah 31:31-34",
+    "palm-sunday": "Isaiah 50:4-9a",
+    "trinity-sunday": "Isaiah 6:1-8",
+    "all-saints": "Wisdom of Solomon 3:1-9",
+}
+
+OT_YEAR_C = {
+    "advent-1": "Jeremiah 33:14-16",
+    "advent-2": "Malachi 3:1-4",
+    "advent-3": "Zephaniah 3:14-20",
+    "advent-4": "Micah 5:2-5a",
+    "christmas-1": "1 Samuel 2:18-20, 26",
+    "baptism-of-the-lord": "Isaiah 43:1-7",
+    "epiphany-2": "Isaiah 62:1-5",
+    "epiphany-3": "Nehemiah 8:1-3, 5-6, 8-10",
+    "epiphany-4": "Jeremiah 1:4-10",
+    "epiphany-5": "Isaiah 6:1-8, (9-13)",
+    "epiphany-6": "Jeremiah 17:5-10",
+    "epiphany-7": "Genesis 45:3-11, 15",
+    "epiphany-8": "Isaiah 55:10-13",
+    "last-epiphany": "Exodus 34:29-35",
+    "lent-1": "Deuteronomy 26:1-11",
+    "lent-2": "Genesis 15:1-12, 17-18",
+    "lent-3": "Isaiah 55:1-9",
+    "lent-4": "Joshua 5:9-12",
+    "lent-5": "Isaiah 43:16-21",
+    "palm-sunday": "Isaiah 50:4-9a",
+    "trinity-sunday": "Proverbs 8:1-4, 22-31",
+    "all-saints": "Daniel 7:1-3, 15-18",
+}
+
+# Track 1 (semi-continuous) Old Testament readings, Season after Pentecost only.
+OT_TRACK1_YEAR_A = {
+    "proper-4": "Genesis 6:9-22; 7:24; 8:14-19",
+    "proper-5": "Genesis 12:1-9",
+    "proper-6": "Genesis 18:1-15, (21:1-7)",
+    "proper-7": "Genesis 21:8-21",
+    "proper-8": "Genesis 22:1-14",
+    "proper-9": "Genesis 24:34-38, 42-49, 58-67",
+    "proper-10": "Genesis 25:19-34",
+    "proper-11": "Genesis 28:10-19a",
+    "proper-12": "Genesis 29:15-28",
+    "proper-13": "Genesis 32:22-31",
+    "proper-14": "Genesis 37:1-4, 12-28",
+    "proper-15": "Genesis 45:1-15",
+    "proper-16": "Exodus 1:8-2:10",
+    "proper-17": "Exodus 3:1-15",
+    "proper-18": "Exodus 12:1-14",
+    "proper-19": "Exodus 14:19-31",
+    "proper-20": "Exodus 16:2-15",
+    "proper-21": "Exodus 17:1-7",
+    "proper-22": "Exodus 20:1-4, 7-9, 12-20",
+    "proper-23": "Exodus 32:1-14",
+    "proper-24": "Exodus 33:12-23",
+    "proper-25": "Deuteronomy 34:1-12",
+    "proper-26": "Joshua 3:7-17",
+    "proper-27": "Joshua 24:1-3a, 14-25",
+    "proper-28": "Judges 4:1-7",
+    "proper-29": "Ezekiel 34:11-16, 20-24",
+}
+
+OT_TRACK2_YEAR_A = {
+    "proper-4": "Deuteronomy 11:18-21, 26-28",
+    "proper-5": "Hosea 5:15-6:6",
+    "proper-6": "Exodus 19:2-8a",
+    "proper-7": "Jeremiah 20:7-13",
+    "proper-8": "Jeremiah 28:5-9",
+    "proper-9": "Zechariah 9:9-12",
+    "proper-10": "Isaiah 55:10-13",
+    "proper-11": "Isaiah 44:6-8",
+    "proper-12": "1 Kings 3:5-12",
+    "proper-13": "Isaiah 55:1-5",
+    "proper-14": "1 Kings 19:9-18",
+    "proper-15": "Isaiah 56:1, 6-8",
+    "proper-16": "Isaiah 51:1-6",
+    "proper-17": "Jeremiah 15:15-21",
+    "proper-18": "Ezekiel 33:7-11",
+    "proper-19": "Genesis 50:15-21",
+    "proper-20": "Jonah 3:10-4:11",
+    "proper-21": "Ezekiel 18:1-4, 25-32",
+    "proper-22": "Isaiah 5:1-7",
+    "proper-23": "Isaiah 25:1-9",
+    "proper-24": "Isaiah 45:1-7",
+    "proper-25": "Leviticus 19:1-2, 15-18",
+    "proper-26": "Micah 3:5-12",
+    "proper-27": "Amos 5:18-24",
+    "proper-28": "Zephaniah 1:7, 12-18",
+    "proper-29": "Ezekiel 34:11-16, 20-24",
+}
+
+OT_TRACK1_YEAR_B = {
+    "proper-4": "1 Samuel 3:1-10, (11-20)",
+    "proper-5": "1 Samuel 8:4-11, (12-15), 16-20, (11:14-15)",
+    "proper-6": "1 Samuel 15:34-16:13",
+    "proper-7": "1 Samuel 17:(1a, 4-11, 19-23), 32-49",
+    "proper-8": "2 Samuel 1:1, 17-27",
+    "proper-9": "2 Samuel 5:1-5, 9-10",
+    "proper-10": "2 Samuel 6:1-5, 12b-19",
+    "proper-11": "2 Samuel 7:1-14a",
+    "proper-12": "2 Samuel 11:1-15",
+    "proper-13": "2 Samuel 11:26-12:13a",
+    "proper-14": "2 Samuel 18:5-9, 15, 31-33",
+    "proper-15": "1 Kings 2:10-12; 3:3-14",
+    "proper-16": "1 Kings 8:(1, 6, 10-11), 22-30, 41-43",
+    "proper-17": "Song of Solomon 2:8-13",
+    "proper-18": "Proverbs 22:1-2, 8-9, 22-23",
+    "proper-19": "Proverbs 1:20-33",
+    "proper-20": "Proverbs 31:10-31",
+    "proper-21": "Esther 7:1-6, 9-10; 9:20-22",
+    "proper-22": "Job 1:1; 2:1-10",
+    "proper-23": "Job 23:1-9, 16-17",
+    "proper-24": "Job 38:1-7, (34-41)",
+    "proper-25": "Job 42:1-6, 10-17",
+    "proper-26": "Ruth 1:1-18",
+    "proper-27": "Ruth 3:1-5; 4:13-17",
+    "proper-28": "1 Samuel 1:4-20",
+    "proper-29": "2 Samuel 23:1-7",
+}
+
+OT_TRACK2_YEAR_B = {
+    "proper-4": "Deuteronomy 5:12-15",
+    "proper-5": "Genesis 3:8-15",
+    "proper-6": "Ezekiel 17:22-24",
+    "proper-7": "Job 38:1-11",
+    "proper-8": "Wisdom of Solomon 1:13-15, 2:23-24",
+    "proper-9": "Ezekiel 2:1-5",
+    "proper-10": "Amos 7:7-15",
+    "proper-11": "Jeremiah 23:1-6",
+    "proper-12": "2 Kings 4:42-44",
+    "proper-13": "Exodus 16:2-4, 9-15",
+    "proper-14": "1 Kings 19:4-8",
+    "proper-15": "Proverbs 9:1-6",
+    "proper-16": "Joshua 24:1-2a, 14-18",
+    "proper-17": "Deuteronomy 4:1-2, 6-9",
+    "proper-18": "Isaiah 35:4-7a",
+    "proper-19": "Isaiah 50:4-9a",
+    "proper-20": "Jeremiah 11:18-20",
+    "proper-21": "Numbers 11:4-6, 10-16, 24-29",
+    "proper-22": "Genesis 2:18-24",
+    "proper-23": "Amos 5:6-7, 10-15",
+    "proper-24": "Isaiah 53:4-12",
+    "proper-25": "Jeremiah 31:7-9",
+    "proper-26": "Deuteronomy 6:1-9",
+    "proper-27": "1 Kings 17:8-16",
+    "proper-28": "Daniel 12:1-3",
+    "proper-29": "2 Samuel 23:1-7",
+}
+
+OT_TRACK1_YEAR_C = {
+    "proper-4": "1 Kings 18:20-21, (22-29), 30-39",
+    "proper-5": "1 Kings 17:8-16, (17-24)",
+    "proper-6": "1 Kings 21:1-10, (11-14), 15-21a",
+    "proper-7": "1 Kings 19:1-4, (5-7), 8-15a",
+    "proper-8": "2 Kings 2:1-2, 6-14",
+    "proper-9": "2 Kings 5:1-14",
+    "proper-10": "Amos 7:7-17",
+    "proper-11": "Amos 8:1-12",
+    "proper-12": "Hosea 1:2-10",
+    "proper-13": "Hosea 11:1-11",
+    "proper-14": "Isaiah 1:1, 10-20",
+    "proper-15": "Isaiah 5:1-7",
+    "proper-16": "Jeremiah 1:4-10",
+    "proper-17": "Jeremiah 2:4-13",
+    "proper-18": "Jeremiah 18:1-11",
+    "proper-19": "Jeremiah 4:11-12, 22-28",
+    "proper-20": "Jeremiah 8:18-9:1",
+    "proper-21": "Jeremiah 32:1-3a, 6-15",
+    "proper-22": "Lamentations 1:1-6",
+    "proper-23": "Jeremiah 29:1, 4-7",
+    "proper-24": "Jeremiah 31:27-34",
+    "proper-25": "Joel 2:23-32",
+    "proper-26": "Habakkuk 1:1-4; 2:1-4",
+    "proper-27": "Haggai 1:15b-2:9",
+    "proper-28": "Isaiah 65:17-25",
+    "proper-29": "Jeremiah 23:1-6",
+}
+
+OT_TRACK2_YEAR_C = {
+    "proper-4": "1 Kings 8:22-23, 41-43",
+    "proper-5": "1 Kings 17:17-24",
+    "proper-6": "2 Samuel 11:26-12:10, 13-15",
+    "proper-7": "Isaiah 65:1-9",
+    "proper-8": "1 Kings 19:15-16, 19-21",
+    "proper-9": "Isaiah 66:10-14",
+    "proper-10": "Deuteronomy 30:9-14",
+    "proper-11": "Genesis 18:1-10a",
+    "proper-12": "Genesis 18:20-32",
+    "proper-13": "Ecclesiastes 1:2, 12-14; 2:18-23",
+    "proper-14": "Genesis 15:1-6",
+    "proper-15": "Jeremiah 23:23-29",
+    "proper-16": "Isaiah 58:9b-14",
+    "proper-17": "Sirach 10:12-18",
+    "proper-18": "Deuteronomy 30:15-20",
+    "proper-19": "Exodus 32:7-14",
+    "proper-20": "Amos 8:4-7",
+    "proper-21": "Amos 6:1a, 4-7",
+    "proper-22": "Habakkuk 1:1-4; 2:1-4",
+    "proper-23": "2 Kings 5:1-3, 7-15c",
+    "proper-24": "Genesis 32:22-31",
+    "proper-25": "Sirach 35:12-17",
+    "proper-26": "Isaiah 1:10-18",
+    "proper-27": "Job 19:23-27a",
+    "proper-28": "Malachi 4:1-2a",
+    "proper-29": "Jeremiah 23:1-6",
+}
+
+# Epistle (or, during Easter, Acts) readings.
+EPISTLE_COMMON = {
+    "epiphany": "Ephesians 3:1-12",
+    "holy-name": "Galatians 4:4-7",
+    "presentation": "Hebrews 2:14-18",
+    "annunciation": "Hebrews 10:4-10",
+    "transfiguration": "2 Corinthians 3:12-4:2",
+    "christmas-eve": "Titus 2:11-14",
+    "christmas-day": "Titus 2:11-14",
+    "christmas-2": "Ephesians 1:3-14",
+    "ash-wednesday": "2 Corinthians 5:20b-6:10",
+    "maundy-thursday": "1 Corinthians 11:23-26",
+    "good-friday": "Hebrews 10:16-25",
+    "ascension-day": "Ephesians 1:15-23",
+}
+
+EPISTLE_YEAR_A = {
+    "advent-1": "Romans 13:11-14",
+    "advent-2": "Romans 15:4-13",
+    "advent-3": "James 5:7-10",
+    "advent-4": "Romans 1:1-7",
+    "christmas-1": "Hebrews 2:10-18",
+    "baptism-of-the-lord": "Acts 10:34-43",
+    "epiphany-2": "1 Corinthians 1:1-9",
+    "epiphany-3": "1 Corinthians 1:10-18",
+    "epiphany-4": "1 Corinthians 1:18-31",
+    "epiphany-5": "1 Corinthians 2:1-12, (13-16)",
+    "epiphany-6": "1 Corinthians 3:1-9",
+    "epiphany-7": "1 Corinthians 3:10-11, 16-23",
+    "epiphany-8": "1 Corinthians 4:1-5",
+    "last-epiphany": "2 Peter 1:16-21",
+    "lent-1": "Romans 5:12-19",
+    "lent-2": "Romans 4:1-5, 13-17",
+    "lent-3": "Romans 5:1-11",
+    "lent-4": "Ephesians 5:8-14",
+    "lent-5": "Romans 8:6-11",
+    "palm-sunday": "Philippians 2:5-11",
+    "easter-day": "Colossians 3:1-4",
+    "easter-2": "1 Peter 1:3-9",
+    "easter-3": "1 Peter 1:17-23",
+    "easter-4": "1 Peter 2:19-25",
+    "easter-5": "1 Peter 2:2-10",
+    "easter-6": "1 Peter 3:13-22",
+    "easter-7": "1 Peter 4:12-14; 5:6-11",
+    "trinity-sunday": "2 Corinthians 13:11-13",
+    "pentecost": "1 Corinthians 12:3b-13",
+    "proper-4": "Romans 1:16-17; 3:22b-28, (29-31)",
+    "proper-5": "Romans 4:13-25",
+    "proper-6": "Romans 5:1-8",
+    "proper-7": "Romans 6:1b-11",
+    "proper-8": "Romans 6:12-23",
+    "proper-9": "Romans 7:15-25a",
+    "proper-10": "Romans 8:1-11",
+    "proper-11": "Romans 8:12-25",
+    "proper-12": "Romans 8:26-39",
+    "proper-13": "Romans 9:1-5",
+    "proper-14": "Romans 10:5-15",
+    "proper-15": "Romans 11:1-2a, 29-32",
+    "proper-16": "Romans 12:1-8",
+    "proper-17": "Romans 12:9-21",
+    "proper-18": "Romans 13:8-14",
+    "proper-19": "Romans 14:1-12",
+    "proper-20": "Philippians 1:21-30",
+    "proper-21": "Philippians 2:1-13",
+    "proper-22": "Philippians 3:4b-14",
+    "proper-23": "Philippians 4:1-9",
+    "proper-24": "1 Thessalonians 1:1-10",
+    "proper-25": "1 Thessalonians 2:1-8",
+    "proper-26": "1 Thessalonians 2:9-13",
+    "proper-27": "1 Thessalonians 4:13-18",
+    "proper-28": "1 Thessalonians 5:1-11",
+    "proper-29": "Ephesians 1:15-23",
+    "all-saints": "1 John 3:1-3",
+}
+
+EPISTLE_YEAR_B = {
+    "advent-1": "1 Corinthians 1:3-9",
+    "advent-2": "2 Peter 3:8-15a",
+    "advent-3": "1 Thessalonians 5:16-24",
+    "advent-4": "Romans 16:25-27",
+    "christmas-1": "Galatians 4:4-7",
+    "baptism-of-the-lord": "Acts 19:1-7",
+    "epiphany-2": "1 Corinthians 6:12-20",
+    "epiphany-3": "1 Corinthians 7:29-31",
+    "epiphany-4": "1 Corinthians 8:1-13",
+    "epiphany-5": "1 Corinthians 9:16-23",
+    "epiphany-6": "1 Corinthians 9:24-27",
+    "epiphany-7": "2 Corinthians 1:18-22",
+    "epiphany-8": "2 Corinthians 3:1-6",
+    "last-epiphany": "2 Corinthians 4:3-6",
+    "lent-1": "1 Peter 3:18-22",
+    "lent-2": "Romans 4:13-25",
+    "lent-3": "1 Corinthians 1:18-25",
+    "lent-4": "Ephesians 2:1-10",
+    "lent-5": "Hebrews 5:5-10",
+    "palm-sunday": "Philippians 2:5-11",
+    "easter-day": "1 Corinthians 15:1-11",
+    "easter-2": "1 John 1:1-2:2",
+    "easter-3": "1 John 3:1-7",
+    "easter-4": "1 John 3:16-24",
+    "easter-5": "1 John 4:7-21",
+    "easter-6": "1 John 5:1-6",
+    "easter-7": "1 John 5:9-13",
+    "trinity-sunday": "Romans 8:12-17",
+    "pentecost": "Romans 8:22-27",
+    "proper-4": "2 Corinthians 4:5-12",
+    "proper-5": "2 Corinthians 4:13-5:1",
+    "proper-6": "2 Corinthians 5:6-10, (11-13), 14-17",
+    "proper-7": "2 Corinthians 6:1-13",
+    "proper-8": "2 Corinthians 8:7-15",
+    "proper-9": "2 Corinthians 12:2-10",
+    "proper-10": "Ephesians 1:3-14",
+    "proper-11": "Ephesians 2:11-22",
+    "proper-12": "Ephesians 3:14-21",
+    "proper-13": "Ephesians 4:1-16",
+    "proper-14": "Ephesians 4:25-5:2",
+    "proper-15": "Ephesians 5:15-20",
+    "proper-16": "Ephesians 6:10-20",
+    "proper-17": "James 1:17-27",
+    "proper-18": "James 2:1-10, (11-13), 14-17",
+    "proper-19": "James 3:1-12",
+    "proper-20": "James 3:13-4:3, 7-8a",
+    "proper-21": "James 5:13-20",
+    "proper-22": "Hebrews 1:1-4; 2:5-12",
+    "proper-23": "Hebrews 4:12-16",
+    "proper-24": "Hebrews 5:1-10",
+    "proper-25": "Hebrews 7:23-28",
+    "proper-26": "Hebrews 9:11-14",
+    "proper-27": "Hebrews 9:24-28",
+    "proper-28": "Hebrews 10:11-14, (15-18), 19-25",
+    "proper-29": "Revelation 1:4b-8",
+    "all-saints": "Revelation 21:1-6a",
+}
+
+EPISTLE_YEAR_C = {
+    "advent-1": "1 Thessalonians 3:9-13",
+    "advent-2": "Philippians 1:3-11",
+    "advent-3": "Philippians 4:4-7",
+    "advent-4": "Hebrews 10:5-10",
+    "christmas-1": "Colossians 3:12-17",
+    "baptism-of-the-lord": "Acts 8:14-17",
+    "epiphany-2": "1 Corinthians 12:1-11",
+    "epiphany-3": "1 Corinthians 12:12-31a",
+    "epiphany-4": "1 Corinthians 13:1-13",
+    "epiphany-5": "1 Corinthians 15:1-11",
+    "epiphany-6": "1 Corinthians 15:12-20",
+    "epiphany-7": "1 Corinthians 15:35-38, 42-50",
+    "epiphany-8": "1 Corinthians 15:51-58",
+    "last-epiphany": "2 Corinthians 3:12-4:2",
+    "lent-1": "Romans 10:8b-13",
+    "lent-2": "Philippians 3:17-4:1",
+    "lent-3": "1 Corinthians 10:1-13",
+    "lent-4": "2 Corinthians 5:16-21",
+    "lent-5": "Philippians 3:4b-14",
+    "palm-sunday": "Philippians 2:5-11",
+    "easter-day": "1 Corinthians 15:19-26",
+    "easter-2": "Revelation 1:4-8",
+    "easter-3": "Revelation 5:11-14",
+    "easter-4": "Revelation 7:9-17",
+    "easter-5": "Revelation 21:1-6",
+    "easter-6": "Revelation 21:10, 22-22:5",
+    "easter-7": "Revelation 22:12-14, 16-17, 20-21",
+    "trinity-sunday": "Romans 5:1-5",
+    "pentecost": "Romans 8:14-17",
+    "proper-4": "Galatians 1:1-12",
+    "proper-5": "Galatians 1:11-24",
+    "proper-6": "Galatians 2:15-21",
+    "proper-7": "Galatians 3:23-29",
+    "proper-8": "Galatians 5:1, 13-25",
+    "proper-9": "Galatians 6:(1-6), 7-16",
+    "proper-10": "Colossians 1:1-14",
+    "proper-11": "Colossians 1:15-28",
+    "proper-12": "Colossians 2:6-15, (16-19)",
+    "proper-13": "Colossians 3:1-11",
+    "proper-14": "Hebrews 11:1-3, 8-16",
+    "proper-15": "Hebrews 11:29-12:2",
+    "proper-16": "Hebrews 12:18-29",
+    "proper-17": "Hebrews 13:1-8, 15-16",
+    "proper-18": "Philemon 1:1-21",
+    "proper-19": "1 Timothy 1:12-17",
+    "proper-20": "1 Timothy 2:1-7",
+    "proper-21": "1 Timothy 6:6-19",
+    "proper-22": "2 Timothy 1:1-14",
+    "proper-23": "2 Timothy 2:8-15",
+    "proper-24": "2 Timothy 3:14-4:5",
+    "proper-25": "2 Timothy 4:6-8, 16-18",
+    "proper-26": "2 Thessalonians 1:1-4, 11-12",
+    "proper-27": "2 Thessalonians 2:1-5, 13-17",
+    "proper-28": "2 Thessalonians 3:6-13",
+    "proper-29": "Colossians 1:11-20",
+    "all-saints": "Ephesians 1:11-23",
+}
+
+GOSPEL_YEARS = {"A": GOSPEL_YEAR_A, "B": GOSPEL_YEAR_B, "C": GOSPEL_YEAR_C}
+OT_YEARS = {"A": OT_YEAR_A, "B": OT_YEAR_B, "C": OT_YEAR_C}
+OT_TRACK1_YEARS = {"A": OT_TRACK1_YEAR_A, "B": OT_TRACK1_YEAR_B, "C": OT_TRACK1_YEAR_C}
+OT_TRACK2_YEARS = {"A": OT_TRACK2_YEAR_A, "B": OT_TRACK2_YEAR_B, "C": OT_TRACK2_YEAR_C}
+EPISTLE_YEARS = {"A": EPISTLE_YEAR_A, "B": EPISTLE_YEAR_B, "C": EPISTLE_YEAR_C}
 
 
-def all_gospel_rows():
-    """Yield (cycle, occasion, reference) rows, expanding COMMON into A/B/C."""
-    for cycle, occasions in YEARS.items():
-        for occasion, reference in {**COMMON, **occasions}.items():
+def _expand(common, years):
+    for cycle, occasions in years.items():
+        for occasion, reference in {**common, **occasions}.items():
             yield cycle, occasion, reference
+
+
+def all_rows():
+    """Yield (cycle, occasion, reading_type, reference) rows for every reading type."""
+    for cycle, occasion, reference in _expand(GOSPEL_COMMON, GOSPEL_YEARS):
+        yield cycle, occasion, "gospel", reference
+    for cycle, occasion, reference in _expand(OT_COMMON, OT_YEARS):
+        yield cycle, occasion, "ot", reference
+    for cycle, occasion, reference in _expand({}, OT_TRACK1_YEARS):
+        yield cycle, occasion, "ot-track1", reference
+    for cycle, occasion, reference in _expand({}, OT_TRACK2_YEARS):
+        yield cycle, occasion, "ot-track2", reference
+    for cycle, occasion, reference in _expand(EPISTLE_COMMON, EPISTLE_YEARS):
+        yield cycle, occasion, "epistle", reference

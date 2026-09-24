@@ -31,13 +31,32 @@ dt {
 	font-weight: bold;
 }
 
-#gospel-text sup {
+#reading-text sup {
 	font-weight: bold;
 	color: #8b0000;
 }
 
-#gospel-text h2 {
+#reading-text h2 {
 	font-size: 1.1rem;
+}
+
+#reading-type-fieldset,
+#track-fieldset {
+	border: none;
+	padding: 0;
+	margin: 0 0 1rem;
+	display: flex;
+	gap: 1rem;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+#reading-type-fieldset legend,
+#track-fieldset legend {
+	font-weight: bold;
+	width: 100%;
+	margin-bottom: 0.4rem;
+	padding: 0;
 }
 
 .translation {
@@ -48,6 +67,12 @@ dt {
 
 .translation:last-child {
 	border-bottom: none;
+}
+
+.copyright {
+	font-size: 0.75rem;
+	color: #777;
+	margin-top: 0.5rem;
 }
 
 section {

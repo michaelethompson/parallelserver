@@ -12,6 +12,39 @@ from bs4 import BeautifulSoup, Tag
 
 
 TRANSLATIONS = ("NET", "NRSVUE", "MSG", "NTFE")
+TRANSLATION_INFO = {
+    "NET": {
+        "name": "New English Translation",
+        "copyright": (
+            "Scripture quoted by permission. Quotations designated (NET) are from the "
+            "NET Bible\u00ae copyright \u00a91996, 2019 by Biblical Studies Press, L.L.C. "
+            "http://netbible.com All rights reserved."
+        ),
+    },
+    "NRSVUE": {
+        "name": "New Revised Standard Version, Updated Edition",
+        "copyright": (
+            "New Revised Standard Version, Updated Edition, \u00a9 2021 National Council of "
+            "Churches of Christ in the United States of America. Used by permission. "
+            "All rights reserved worldwide."
+        ),
+    },
+    "MSG": {
+        "name": "The Message",
+        "copyright": (
+            "Scripture taken from THE MESSAGE. Copyright \u00a9 1993, 1994, 1995, 1996, 2000, "
+            "2001, 2002. Used by permission of NavPress. All rights reserved. Represented "
+            "by Tyndale House Publishers, Inc."
+        ),
+    },
+    "NTFE": {
+        "name": "The New Testament for Everyone",
+        "copyright": (
+            "Scripture quotations from The New Testament for Everyone are copyright "
+            "\u00a9 Nicholas Thomas Wright 2011."
+        ),
+    },
+}
 BASE_URL = "https://www.biblegateway.com/passage/"
 BOOK_OSIS_CODES = {
     "Genesis": "Gen",

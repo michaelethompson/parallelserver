@@ -19,11 +19,11 @@ from churchyear import (
 	sunday_on_or_after,
 )
 from get_texts import (
+	TRANSLATION_INFO,
 	TRANSLATIONS,
 	PassageRequest,
 	extract_range_paragraphs,
 	fetch_page,
-	format_result,
 	parse_reference,
 	passage_url,
 )
@@ -49,7 +49,7 @@ def upcoming_days(start, months=3):
 	return days
 
 
-def gospel_markdown(reference_str, translation):
+def passage_markdown(reference_str, translation):
 	reference = parse_reference(reference_str)
 	paragraphs = []
 	for verse_range_request in reference.ranges:
@@ -58,33 +58,75 @@ def gospel_markdown(reference_str, translation):
 			fetch_page(passage_url(range_reference, translation)),
 			range_reference, verse_range_request, translation,
 		))
-	return format_result(reference, translation, paragraphs)
+	info = TRANSLATION_INFO[translation]
+	heading = f"## {info['name']} — {reference.display}"
+	body = heading + "\n\n" + "\n\n".join(paragraphs)
+	copyright_line = f"<p class=\"copyright\">{info['copyright']}</p>"
+	return body, copyright_line
 
 
-def gospel_translation(reference_str, translation):
-	result = {"translation": translation}
+def passage_translation(reference_str, translation):
+	info = TRANSLATION_INFO[translation]
+	result = {"translation": translation, "name": info["name"], "copyright": info["copyright"]}
 	try:
-		text = gospel_markdown(reference_str, translation)
+		text, copyright_line = passage_markdown(reference_str, translation)
 		result["markdown"] = text
-		result["html"] = markdown_lib.markdown(text)
+		result["html"] = markdown_lib.markdown(text) + copyright_line
 	except (ValueError, requests.RequestException) as error:
 		result["error"] = str(error)
 	return result
+
+
+def reading_summary(cycle, occasion):
+	"""Return the reference (and, for the OT, track availability) for each reading type."""
+	readings = {}
+	gospel_reference = lookup_reading(cycle, occasion, "gospel")
+	if gospel_reference:
+		readings["gospel"] = {"reference": gospel_reference}
+	epistle_reference = lookup_reading(cycle, occasion, "epistle")
+	if epistle_reference:
+		readings["epistle"] = {"reference": epistle_reference}
+	if occasion and occasion.startswith("proper-"):
+		readings["ot"] = {
+			"tracks": True,
+			"track1": lookup_reading(cycle, occasion, "ot-track1"),
+			"track2": lookup_reading(cycle, occasion, "ot-track2"),
+		}
+	else:
+		ot_reference = lookup_reading(cycle, occasion, "ot")
+		if ot_reference:
+			readings["ot"] = {"tracks": False, "reference": ot_reference}
+	return readings
 
 
 def day_payload(day):
 	lookup_day = date_for_lookup(day)
 	info = liturgical_day(lookup_day)
 	cycle, occasion = rcl_occasion(info, lookup_day) or (None, None)
-	gospel_reference = lookup_reading(cycle, occasion)
-	info["gospel"] = {"occasion": occasion, "reference": gospel_reference}
-	if gospel_reference:
-		with ThreadPoolExecutor(max_workers=len(TRANSLATIONS)) as executor:
-			translations = list(executor.map(
-				lambda translation: gospel_translation(gospel_reference, translation), TRANSLATIONS,
-			))
-		info["gospel"]["translations"] = translations
+	info["occasion"] = occasion
+	info["readings"] = reading_summary(cycle, occasion) if occasion else {}
 	return info
+
+
+def text_payload(day, reading, track):
+	lookup_day = date_for_lookup(day)
+	info = liturgical_day(lookup_day)
+	cycle, occasion = rcl_occasion(info, lookup_day) or (None, None)
+	reading_type = reading
+	if reading == "ot" and occasion and occasion.startswith("proper-"):
+		reading_type = "ot-track2" if track == "2" else "ot-track1"
+	reference = lookup_reading(cycle, occasion, reading_type)
+	if not reference:
+		return {"reference": None, "translations": []}
+	translations_to_fetch = [
+		translation for translation in TRANSLATIONS
+		if not (reading_type.startswith("ot") and translation == "NTFE")
+	]
+	with ThreadPoolExecutor(max_workers=len(translations_to_fetch)) as executor:
+		translations = list(executor.map(
+			lambda translation: passage_translation(reference, translation), translations_to_fetch,
+		))
+	return {"reference": reference, "translations": translations}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -128,6 +170,17 @@ class Handler(BaseHTTPRequestHandler):
 			return
 		if parsed.path == "/api/upcoming":
 			self._send_json({"days": upcoming_days(date.today())})
+			return
+		if parsed.path == "/api/text":
+			params = parse_qs(parsed.query)
+			date_str = params.get("date", [None])[0]
+			reading = params.get("reading", ["gospel"])[0]
+			track = params.get("track", [None])[0]
+			try:
+				day = date.fromisoformat(date_str) if date_str else sunday_on_or_after(date.today())
+				self._send_json(text_payload(day, reading, track))
+			except ValueError as error:
+				self._send_json({"error": str(error)}, status=400)
 			return
 		self._serve_static(parsed.path)
 

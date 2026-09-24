@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Church Year</title>
+<title>Revised Common Lectionary Readings</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 	<main>
 		<header>
-			<h1>Church Year</h1>
+			<h1>Revised Common Lectionary Readings</h1>
 			<label for="day-select">Choose a Sunday or liturgical day:</label>
 			<select id="day-select"></select>
 		</header>
@@ -25,12 +25,24 @@
 			</dl>
 		</section>
 
-		<section id="gospel-info">
-			<h2>Gospel Reading</h2>
-			<p id="gospel-reference"></p>
-			<div id="gospel-text"></div>
+		<section id="reading-info">
+			<h2>Reading</h2>
+			<fieldset id="reading-type-fieldset">
+				<legend>Choose a reading:</legend>
+				<label><input type="radio" name="reading-type" value="ot"> Old Testament</label>
+				<label><input type="radio" name="reading-type" value="epistle"> New Testament</label>
+				<label><input type="radio" name="reading-type" value="gospel" checked> Gospel</label>
+			</fieldset>
+			<fieldset id="track-fieldset" hidden>
+				<legend>Season after Pentecost offers two Old Testament tracks:</legend>
+				<label><input type="radio" name="track" value="1" checked> Track 1</label>
+				<label><input type="radio" name="track" value="2"> Track 2</label>
+			</fieldset>
+			<p id="reading-reference"></p>
+			<div id="reading-text"></div>
 		</section>
 	</main>
 	<script src="/app.js"></script>
 </body>
 </html>
+

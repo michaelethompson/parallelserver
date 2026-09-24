@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Build lectionary.db, a SQLite database of Revised Common Lectionary readings.
 
-Currently populates only Gospel readings (reading_type = "gospel"); other
-reading types can be added to lectionary_data.py and this script later.
+Populates gospel, epistle, ot (single-track occasions), and ot-track1/ot-track2
+(Season after Pentecost) reading types; see lectionary_data.py for details.
 """
 
 import sqlite3
 from pathlib import Path
 
-from lectionary_data import all_gospel_rows
+from lectionary_data import all_rows
 
 DB_PATH = Path(__file__).parent / "lectionary.db"
 
@@ -29,8 +29,8 @@ def build(db_path: Path = DB_PATH) -> None:
             """
         )
         connection.executemany(
-            "INSERT INTO readings (cycle, occasion, reading_type, reference) VALUES (?, ?, 'gospel', ?)",
-            list(all_gospel_rows()),
+            "INSERT INTO readings (cycle, occasion, reading_type, reference) VALUES (?, ?, ?, ?)",
+            list(all_rows()),
         )
         connection.commit()
     finally:
@@ -40,3 +40,4 @@ def build(db_path: Path = DB_PATH) -> None:
 if __name__ == "__main__":
     build()
     print(f"Wrote {DB_PATH}")
+
