@@ -1,4 +1,5 @@
 .*
+!.dockerignore
 *.xlsx
 .DS_Store
 __pycache__/churchyear.cpython-311.pyc

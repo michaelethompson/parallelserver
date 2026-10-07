@@ -1,0 +1,7 @@
+.git
+.venv
+.DS_Store
+__pycache__
+*.pyc
+*.xlsx
+*.md

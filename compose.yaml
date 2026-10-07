@@ -1,0 +1,9 @@
+services:
+  churchyear:
+    build: .
+    container_name: churchyear
+    restart: unless-stopped
+    ports:
+      - "5309:5309"
+    environment:
+      CHURCHYEAR_PORT: "5309"
