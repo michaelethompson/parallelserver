@@ -1,108 +1,154 @@
-const daySelect = document.getElementById("day-select");
-const displayTitle = document.getElementById("display-title");
-const infoDate = document.getElementById("info-date");
-const infoYear = document.getElementById("info-year");
-const infoSeason = document.getElementById("info-season");
-const infoRank = document.getElementById("info-rank");
-const infoColors = document.getElementById("info-colors");
-const trackFieldset = document.getElementById("track-fieldset");
-const readingReference = document.getElementById("reading-reference");
-const readingText = document.getElementById("reading-text");
-
+const $ = id => document.getElementById(id);
+const mode = $('lookup-mode');
 let currentReadings = {};
+let days = [];
+let generation = 0;
+let textController;
+const readingType = () => document.querySelector('input[name="reading-type"]:checked').value;
+const track = () => document.querySelector('input[name="track"]:checked').value;
 
-function selectedReadingType() {
-	return document.querySelector('input[name="reading-type"]:checked').value;
+async function json(url, signal) {
+    const response = await fetch(url, {signal});
+    const data = await response.json();
+    if (!response.ok || data.error) throw new Error(data.error || 'Unable to load readings.');
+    return data;
 }
-
-function selectedTrack() {
-	return document.querySelector('input[name="track"]:checked').value;
+function reset() {
+    generation++;
+    textController?.abort();
+    $('lookup-error').textContent = '';
+    $('reading-text').replaceChildren();
+    $('reading-reference').textContent = '';
+    $('track-fieldset').hidden = true;
+    currentReadings = {};
+    return generation;
 }
-
-async function loadDay(dateStr) {
-	const url = dateStr ? `/api/day?date=${dateStr}` : "/api/day";
-	const response = await fetch(url);
-	const info = await response.json();
-	if (info.error) {
-		displayTitle.textContent = `Error: ${info.error}`;
-		return info;
-	}
-	renderInfo(info);
-	return info;
-}
-
 function renderInfo(info) {
-	displayTitle.textContent = info.display_title;
-	infoDate.textContent = info.date;
-	infoYear.textContent = `Year ${info.liturgical_year.year}`;
-	infoSeason.textContent = info.season.name;
-	infoRank.textContent = info.rank;
-	infoColors.textContent = info.colors.join(", ");
-
-	currentReadings = info.readings || {};
-	loadReadingText();
+    $('display-title').textContent = info.display_title;
+    $('info-date').textContent = info.date;
+    $('info-year').textContent = `Year ${info.liturgical_year.year}`;
+    $('info-season').textContent = info.season.name;
+    $('info-rank').textContent = info.rank;
+    $('info-colors').textContent = info.colors.join(', ') || '—';
+    currentReadings = info.readings || {};
 }
-
-function updateTrackVisibility() {
-	const otReading = currentReadings.ot;
-	const showTracks = selectedReadingType() === "ot" && otReading && otReading.tracks;
-	trackFieldset.hidden = !showTracks;
+async function loadInfo() {
+    const id = reset();
+    $('display-title').textContent = 'Loading…';
+    const params = new URLSearchParams(mode.value === 'date' ? {date: $('day-select').value} : {cycle: $('cycle-select').value, occasion: $('occasion-select').value});
+    try {
+        const info = await json(`/api/${mode.value === 'date' ? 'day' : 'selection'}?${params}`);
+        if (id !== generation) return;
+        renderInfo(info);
+        await loadText();
+    } catch (error) {
+        if (id === generation) {
+            $('lookup-error').textContent = error.message;
+            $('display-title').textContent = 'Unable to load selection';
+        }
+    }
 }
-
-async function loadReadingText() {
-	updateTrackVisibility();
-	const readingType = selectedReadingType();
-	const reading = currentReadings[readingType];
-	if (!reading) {
-		readingReference.textContent = "No reading of this type for this day.";
-		readingText.innerHTML = "";
-		return;
-	}
-	if (readingType === "ot" && reading.tracks) {
-		const track = selectedTrack();
-		readingReference.textContent = track === "2" ? reading.track2 : reading.track1;
-	} else {
-		readingReference.textContent = reading.reference;
-	}
-
-	const params = new URLSearchParams({ date: daySelect.value, reading: readingType });
-	if (readingType === "ot" && reading.tracks) {
-		params.set("track", selectedTrack());
-	}
-	readingText.innerHTML = "<p>Loading…</p>";
-	const response = await fetch(`/api/text?${params}`);
-	const data = await response.json();
-	readingText.innerHTML = "";
-	for (const translation of data.translations || []) {
-		const section = document.createElement("div");
-		section.className = "translation";
-		section.innerHTML = translation.html || `<p>${translation.error}</p>`;
-		readingText.appendChild(section);
-	}
+async function loadText(reference) {
+    textController?.abort();
+    const controller = new AbortController();
+    textController = controller;
+    const id = generation;
+    $('lookup-error').textContent = '';
+    const reading = currentReadings[readingType()];
+    const freeform = mode.value === 'passage';
+    $('track-fieldset').hidden = freeform || !(readingType() === 'ot' && reading?.tracks);
+    if (!freeform && !reading) {
+        $('reading-reference').textContent = 'No reading of this type for this day.';
+        $('reading-text').replaceChildren();
+        return;
+    }
+    const params = new URLSearchParams();
+    if (freeform) params.set('reference', reference);
+    else {
+        params.set('reading', readingType());
+        params.set('track', track());
+        if (mode.value === 'date') params.set('date', $('day-select').value);
+        else {
+            params.set('cycle', $('cycle-select').value);
+            params.set('occasion', $('occasion-select').value);
+        }
+    }
+    $('reading-reference').textContent = freeform ? reference : reading.tracks ? reading[`track${track()}`] : reading.reference;
+    $('reading-text').textContent = 'Loading…';
+    try {
+        const data = await json(`/api/${freeform ? 'passage' : 'text'}?${params}`, controller.signal);
+        if (id !== generation || controller.signal.aborted) return;
+        $('reading-text').replaceChildren();
+        for (const translation of data.translations || []) {
+            const section = document.createElement('div');
+            section.className = 'translation';
+            if (translation.html) section.innerHTML = translation.html;
+            else {
+                const heading = document.createElement('h2');
+                heading.textContent = translation.name;
+                const error = document.createElement('p');
+                error.textContent = translation.error;
+                section.append(heading, error);
+            }
+            $('reading-text').append(section);
+        }
+    } catch (error) {
+        if (id !== generation || controller.signal.aborted) return;
+        $('reading-text').replaceChildren();
+        $('lookup-error').textContent = error.message;
+    }
 }
-
-async function loadUpcomingDays() {
-	const response = await fetch("/api/upcoming");
-	const { days } = await response.json();
-	daySelect.innerHTML = "";
-	for (const day of days) {
-		const option = document.createElement("option");
-		option.value = day.date;
-		option.textContent = `${day.date} — ${day.display_title}`;
-		daySelect.appendChild(option);
-	}
-	return days;
+function options(select, items) {
+    select.replaceChildren(...items.map(([value, title]) => new Option(title, value)));
 }
-
-daySelect.addEventListener("change", () => loadDay(daySelect.value));
-for (const input of document.querySelectorAll('input[name="reading-type"], input[name="track"]')) {
-	input.addEventListener("change", loadReadingText);
+function populateDays() {
+    options($('occasion-select'), days.filter(day => day.season === $('season-select').value).map(day => [day.occasion, day.title]));
 }
-
-(async function init() {
-	const [_, currentInfo] = await Promise.all([loadUpcomingDays(), loadDay()]);
-	if (currentInfo && currentInfo.date) {
-		daySelect.value = currentInfo.date;
-	}
+async function loadCatalog() {
+    const id = reset();
+    const previousSeason = $('season-select').value;
+    const previousOccasion = $('occasion-select').value;
+    try {
+        const data = await json(`/api/catalog?cycle=${$('cycle-select').value}`);
+        if (id !== generation) return;
+        days = data.days;
+        const seasons = [...new Set(days.map(day => day.season))];
+        options($('season-select'), seasons.map(season => [season, season]));
+        if (seasons.includes(previousSeason)) $('season-select').value = previousSeason;
+        populateDays();
+        if (days.some(day => day.season === $('season-select').value && day.occasion === previousOccasion)) $('occasion-select').value = previousOccasion;
+        await loadInfo();
+    } catch (error) {
+        if (id === generation) $('lookup-error').textContent = error.message;
+    }
+}
+mode.addEventListener('change', () => {
+    reset();
+    for (const name of ['date', 'lectionary', 'passage']) $(`${name}-controls`).hidden = mode.value !== name;
+    $('liturgical-info').hidden = mode.value === 'passage';
+    $('reading-type-fieldset').hidden = mode.value === 'passage';
+    if (mode.value === 'lectionary') loadCatalog();
+    else if (mode.value === 'date') loadInfo();
+});
+$('cycle-select').addEventListener('change', loadCatalog);
+$('season-select').addEventListener('change', () => { populateDays(); loadInfo(); });
+$('occasion-select').addEventListener('change', loadInfo);
+$('day-select').addEventListener('change', loadInfo);
+$('passage-controls').addEventListener('submit', event => {
+    event.preventDefault();
+    reset();
+    loadText($('passage-input').value.trim());
+});
+for (const input of document.querySelectorAll('input[name="reading-type"], input[name="track"]')) input.addEventListener('change', () => loadText());
+(async () => {
+    const id = generation;
+    try {
+        const [upcoming, info] = await Promise.all([json('/api/upcoming'), json('/api/day')]);
+        options($('day-select'), upcoming.days.map(day => [day.date, `${day.date} — ${day.display_title}`]));
+        $('day-select').value = info.date;
+        if (!$('day-select').value && upcoming.days.length) $('day-select').selectedIndex = 0;
+        if (id === generation) await loadInfo();
+    } catch (error) {
+        if (id === generation) $('lookup-error').textContent = error.message;
+    }
 })();
-

@@ -9,7 +9,7 @@ reading — plus a small web app that puts it all on one page.
 | File | Purpose |
 | --- | --- |
 | [churchyear.py](churchyear.py) | Computes the liturgical day (season, week, proper, observance, color) for a given date, and looks up the RCL Gospel reference for it. Can be run standalone from the command line. |
-| [lectionary_data.py](lectionary_data.py) | Hand-curated RCL Gospel readings (Years A/B/C) keyed by occasion (e.g. `proper-24`, `advent-1`, `last-epiphany`). Only Gospel readings are populated today — no Old Testament/Psalm/Epistle yet. |
+| [lectionary_data.py](lectionary_data.py) | Hand-curated RCL Gospel readings (Years A/B/C) keyed by occasion (e.g. `proper-24`, `advent-1`, `last-epiphany`). Includes Gospel, New Testament, and Old Testament readings, with two Old Testament tracks after Pentecost. Psalm readings are not currently included. |
 | [build_lectionary_db.py](build_lectionary_db.py) | Builds `lectionary.db`, a SQLite database, from `lectionary_data.py`. Re-run this after editing the data. |
 | [lectionary.db](lectionary.db) | Generated SQLite database used by `churchyear.py` at lookup time. |
 | [get_texts.py](get_texts.py) | Fetches a Bible passage from BibleGateway (NET, NRSVUE, MSG, NTFE translations) and renders it as Markdown. Can be run standalone. |
@@ -129,3 +129,30 @@ practical options are:
      entirely) and registers a shortcode, e.g. `[church_year]`.
    - Drop `[church_year]` into any page/template using Elementor's
      Shortcode widget, so it inherits the site's theme styling naturally.
+
+## Selecting readings in the web app
+
+Use **Find readings by** to switch between upcoming dates, a liturgical selection,
+and a free-form Bible passage. Liturgical selection offers Years A/B/C, seasons,
+and every occasion in the installed database (68 per year). Fixed observances
+outside the seasonal lists appear under Holy Days. Reading type and Old Testament
+track controls apply to both date and liturgical selections.
+
+Free-form entries accept full book names (case insensitive), single verses,
+verse ranges, whole chapters, chapter-spanning ranges, and comma/semicolon-separated
+selections. Examples: `Psalm 23`, `John 3:16-21`, `Matthew 26:14-27:66`, and
+`Genesis 2:15-17; 3:1-7`. The web app also handles the database's optional-verse
+parentheses. Verse-letter suffixes retrieve the full numbered verse.
+
+Both modes display the same translations and copyrights. NTFE is offered only
+for New Testament passages. Text availability depends on BibleGateway and the
+selected translation; invalid or unavailable passages show an error. The web
+parser supports chapter-spanning references; the older command-line parser's
+single-chapter limitation still applies.
+
+Additional APIs: `/api/catalog?cycle=A`,
+`/api/selection?cycle=A&occasion=advent-1`,
+`/api/text?cycle=A&occasion=advent-1&reading=gospel`, and
+`/api/passage?reference=John%203%3A16-21`.
+
+Run regression checks with `.venv/bin/python -m unittest -v test_readings`.

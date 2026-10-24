@@ -10,8 +10,31 @@
 	<main>
 		<header>
 			<h1>Revised Common Lectionary Readings</h1>
-			<label for="day-select">Choose a Sunday or liturgical day:</label>
-			<select id="day-select"></select>
+            <label for="lookup-mode">Find readings by:</label>
+            <select id="lookup-mode">
+                <option value="date">Upcoming date</option>
+                <option value="lectionary">Liturgical year, season, and day</option>
+                <option value="passage">Bible passage</option>
+            </select>
+            <div id="date-controls" class="controls">
+                <label for="day-select">Choose a Sunday or liturgical day:</label>
+                <select id="day-select"></select>
+            </div>
+            <div id="lectionary-controls" class="controls" hidden>
+                <label for="cycle-select">Liturgical year</label>
+                <select id="cycle-select"><option>A</option><option>B</option><option>C</option></select>
+                <label for="season-select">Liturgical season</label>
+                <select id="season-select"></select>
+                <label for="occasion-select">Liturgical day</label>
+                <select id="occasion-select"></select>
+            </div>
+            <form id="passage-controls" class="controls" hidden>
+                <label for="passage-input">Bible passage</label>
+                <input id="passage-input" type="text" required maxlength="500" placeholder="John 3:16-21" aria-describedby="passage-help">
+                <p id="passage-help">Use a book name and chapter or verses: Psalm 23, John 3:16-21, Matthew 26:14-27:66, or Genesis 2:15-17; 3:1-7.</p>
+                <button type="submit">Show passage</button>
+            </form>
+            <p id="lookup-error" role="alert"></p>
 		</header>
 
 		<section id="liturgical-info">
@@ -39,7 +62,7 @@
 				<label><input type="radio" name="track" value="2"> Track 2</label>
 			</fieldset>
 			<p id="reading-reference"></p>
-			<div id="reading-text"></div>
+			<div id="reading-text" aria-live="polite"></div>
 		</section>
 	</main>
 	<script src="/app.js"></script>

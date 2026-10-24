@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Local web server that shows liturgical info and the Gospel reading for a chosen day."""
+"""Local web server for calendar, lectionary, and Bible passage readings."""
 
 import json
 import os
+from html import escape
+from passage_lookup import parse_passages, passage_paragraphs, NT_BOOKS
+from lectionary_catalog import catalog, selected_day
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,11 +25,6 @@ from churchyear import (
 from get_texts import (
 	TRANSLATION_INFO,
 	TRANSLATIONS,
-	PassageRequest,
-	extract_range_paragraphs,
-	fetch_page,
-	parse_reference,
-	passage_url,
 )
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -51,16 +49,10 @@ def upcoming_days(start, months=3):
 
 
 def passage_markdown(reference_str, translation):
-	reference = parse_reference(reference_str)
-	paragraphs = []
-	for verse_range_request in reference.ranges:
-		range_reference = PassageRequest(reference.book, reference.chapter, (verse_range_request,))
-		paragraphs.extend(extract_range_paragraphs(
-			fetch_page(passage_url(range_reference, translation)),
-			range_reference, verse_range_request, translation,
-		))
+	selections = parse_passages(reference_str)
+	paragraphs = passage_paragraphs(selections, translation)
 	info = TRANSLATION_INFO[translation]
-	heading = f"## {info['name']} — {reference.display}"
+	heading = f"## {info['name']} — {escape(reference_str)}"
 	body = heading + "\n\n" + "\n\n".join(paragraphs)
 	copyright_line = f"<p class=\"copyright\">{info['copyright']}</p>"
 	return body, copyright_line
@@ -119,15 +111,22 @@ def text_payload(day, reading, track):
 	reference = lookup_reading(cycle, occasion, reading_type)
 	if not reference:
 		return {"reference": None, "translations": []}
-	translations_to_fetch = [
-		translation for translation in TRANSLATIONS
-		if not (reading_type.startswith("ot") and translation == "NTFE")
-	]
+	return reference_payload(reference)
+
+
+def reference_payload(reference):
+	selections = parse_passages(reference)
+	translations_to_fetch = [t for t in TRANSLATIONS if t != "NTFE" or all(s[0] in NT_BOOKS for s in selections)]
 	with ThreadPoolExecutor(max_workers=len(translations_to_fetch)) as executor:
-		translations = list(executor.map(
-			lambda translation: passage_translation(reference, translation), translations_to_fetch,
-		))
+		translations = list(executor.map(lambda t: passage_translation(reference, t), translations_to_fetch))
 	return {"reference": reference, "translations": translations}
+
+
+def selection_payload(cycle, occasion):
+	day = selected_day(cycle, occasion)
+	return {"display_title": day["title"], "date": "—", "liturgical_year": {"year": cycle},
+		"season": {"name": day["season"]}, "rank": "—", "colors": [],
+		"occasion": occasion, "readings": reading_summary(cycle, occasion)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -160,6 +159,21 @@ class Handler(BaseHTTPRequestHandler):
 
 	def do_GET(self):
 		parsed = urlparse(self.path)
+		if parsed.path in ("/api/catalog", "/api/selection", "/api/passage"):
+			params = parse_qs(parsed.query)
+			try:
+				cycle = params.get("cycle", ["A"])[0]
+				occasion = params.get("occasion", [""])[0]
+				if parsed.path == "/api/catalog":
+					payload = {"days": catalog(cycle)}
+				elif parsed.path == "/api/selection":
+					payload = selection_payload(cycle, occasion)
+				else:
+					payload = reference_payload(params.get("reference", [""])[0])
+				self._send_json(payload)
+			except ValueError as error:
+				self._send_json({"error": str(error)}, status=400)
+			return
 		if parsed.path == "/api/day":
 			params = parse_qs(parsed.query)
 			date_str = params.get("date", [None])[0]
@@ -179,7 +193,15 @@ class Handler(BaseHTTPRequestHandler):
 			track = params.get("track", [None])[0]
 			try:
 				day = date.fromisoformat(date_str) if date_str else sunday_on_or_after(date.today())
-				self._send_json(text_payload(day, reading, track))
+				if "cycle" in params:
+					cycle = params["cycle"][0]
+					occasion = params.get("occasion", [""])[0]
+					selected_day(cycle, occasion)
+					kind = f"ot-track{track or '1'}" if reading == "ot" and occasion.startswith("proper-") else reading
+					reference = lookup_reading(cycle, occasion, kind)
+					self._send_json(reference_payload(reference) if reference else {"reference": None, "translations": []})
+				else:
+					self._send_json(text_payload(day, reading, track))
 			except ValueError as error:
 				self._send_json({"error": str(error)}, status=400)
 			return

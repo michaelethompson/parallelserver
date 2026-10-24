@@ -80,3 +80,11 @@ section {
 	padding-bottom: 1rem;
 	border-bottom: 1px solid #ccc;
 }
+
+[hidden] { display: none !important; }
+.controls { display: grid; gap: .5rem; margin-top: 1rem; }
+.controls label { font-weight: bold; }
+input[type="text"], button { font: inherit; padding: .5rem; }
+button { cursor: pointer; justify-self: start; }
+#passage-help { font-size: .9rem; margin: 0 0 .5rem; }
+#lookup-error { color: #b33; }
