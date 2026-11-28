@@ -1,5 +1,7 @@
 # Church Year
 
+NOTE: opossum up to run the docker compose in apple containers.
+
 Tools for looking up the liturgical calendar day, the Revised Common
 Lectionary (RCL) Gospel reading for that day, and the Bible text for that
 reading — plus a small web app that puts it all on one page.
